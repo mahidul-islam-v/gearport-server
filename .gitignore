@@ -1,0 +1,12 @@
+node_modules/
+.env*
+!.env.example
+*.log
+coverage/
+*.tsbuildinfo
+.next/
+out/
+dist/
+.relay/
+.vercel/
+.render/
