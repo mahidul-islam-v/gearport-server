@@ -1,9 +1,9 @@
 import type { RequestHandler, Response } from "express";
 import { createRemoteJWKSet, errors, jwtVerify } from "jose";
-import { type Db, ObjectId } from "mongodb";
+import { type ClientSession, type Db, ObjectId } from "mongodb";
 
-const roles = ["customer", "owner", "admin"] as const;
-type Role = (typeof roles)[number];
+export const roles = ["customer", "owner", "admin"] as const;
+export type Role = (typeof roles)[number];
 
 type Identity = {
   id: string;
@@ -11,6 +11,8 @@ type Identity = {
   name: string;
   email: string;
   image: string | null;
+  phone?: string;
+  address?: string;
 };
 
 export type IdentityOptions = {
@@ -28,14 +30,14 @@ export function authUnavailable(response: Response) {
   });
 }
 
-function unauthenticated(response: Response) {
+export function unauthenticated(response: Response) {
   response.set("WWW-Authenticate", "Bearer");
   response.status(401).json({
     error: { code: "UNAUTHENTICATED", message: "Sign in to continue." },
   });
 }
 
-function forbidden(response: Response) {
+export function forbidden(response: Response) {
   response.status(403).json({
     error: {
       code: "FORBIDDEN",
@@ -80,6 +82,20 @@ function objectId(value: unknown) {
     : null;
 }
 
+export function findActiveSession(
+  db: Db,
+  userId: ObjectId,
+  sessionId: ObjectId,
+  session?: ClientSession,
+) {
+  return db
+    .collection<{ userId: ObjectId; expiresAt: Date }>("sessions")
+    .findOne(
+      { _id: sessionId, userId, expiresAt: { $gt: new Date() } },
+      { session, projection: { _id: 1 } },
+    );
+}
+
 export function createVerifyToken({
   db,
   issuer,
@@ -89,9 +105,6 @@ export function createVerifyToken({
     timeoutDuration: 3000,
   });
   const users = db.collection<Omit<Identity, "id">>("users");
-  const sessions = db.collection<{ userId: ObjectId; expiresAt: Date }>(
-    "sessions",
-  );
 
   return async (request, response, next) => {
     const token = /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/i.exec(
@@ -113,12 +126,18 @@ export function createVerifyToken({
       const [user, session] = await Promise.all([
         users.findOne(
           { _id: userId },
-          { projection: { role: 1, name: 1, email: 1, image: 1 } },
+          {
+            projection: {
+              role: 1,
+              name: 1,
+              email: 1,
+              image: 1,
+              phone: 1,
+              address: 1,
+            },
+          },
         ),
-        sessions.findOne(
-          { _id: sessionId, userId, expiresAt: { $gt: new Date() } },
-          { projection: { _id: 1 } },
-        ),
+        findActiveSession(db, userId, sessionId),
       ]);
       if (!user || !session || !roles.includes(user.role))
         return unauthenticated(response);
@@ -130,7 +149,10 @@ export function createVerifyToken({
         email: user.email,
         image: user.image ?? null,
       };
+      if (typeof user.phone === "string") identity.phone = user.phone;
+      if (typeof user.address === "string") identity.address = user.address;
       response.locals.identity = identity;
+      response.locals.sessionId = sessionId;
     } catch (error) {
       if (
         error instanceof errors.JOSEError &&
@@ -146,6 +168,10 @@ export function createVerifyToken({
 
 export function currentIdentity(response: Response): Identity | undefined {
   return response.locals.identity;
+}
+
+export function currentSessionId(response: Response): ObjectId | undefined {
+  return response.locals.sessionId;
 }
 
 function requireRole(role: Role): RequestHandler {

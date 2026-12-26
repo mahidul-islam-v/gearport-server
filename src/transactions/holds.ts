@@ -233,6 +233,16 @@ function replay(
   return { hold: existing, created: false };
 }
 
+function checkRentalOwnership(customerId: ObjectId, ownerId: ObjectId) {
+  if (customerId.equals(ownerId)) {
+    throw new MarketplaceError(
+      403,
+      "OWN_EQUIPMENT",
+      "You cannot rent your own equipment.",
+    );
+  }
+}
+
 export function createHolds(db: Db, catalog: Catalog, now = () => new Date()) {
   const holds = db.collection<Hold>(holdCollection);
   let indexes: Promise<string> | undefined;
@@ -255,12 +265,13 @@ export function createHolds(db: Db, catalog: Catalog, now = () => new Date()) {
   return {
     now,
     holds,
-    async quote(input: Selection) {
+    async quote(customer: Customer, input: Selection) {
       const time = now();
       const dates = dateRange(input, time);
       verifyStart(dates.startDate, time);
       const item = await catalog.publicDetail(input.equipmentId, input, time);
       if (!item) throw notFound();
+      checkRentalOwnership(new ObjectId(customer.id), item.ownerId);
       return {
         equipment: { id: item._id, ...snapshot(item) },
         start: input.start,
@@ -285,6 +296,7 @@ export function createHolds(db: Db, catalog: Catalog, now = () => new Date()) {
             const existing = await holds.findOne(key, { session });
             if (existing) return replay(existing, input, dates);
             if (item.status !== "approved") throw notFound();
+            checkRentalOwnership(customerId, item.ownerId);
             const time = now();
             verifyStart(dates.startDate, time);
             const current = price(item, { ...dates, quantity: input.quantity });

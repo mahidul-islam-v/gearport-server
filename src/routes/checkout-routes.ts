@@ -43,7 +43,10 @@ export function checkoutRoutes(
   const json = express.json({ limit: "16kb", inflate: false });
 
   router.post(base + "/quote", json, async (request, response) => {
-    response.json({ data: await holds.quote(quoteInput.parse(request.body)) });
+    const actor = currentIdentity(response)!;
+    response.json({
+      data: await holds.quote(actor, quoteInput.parse(request.body)),
+    });
   });
   router.post(base, json, async (request, response) => {
     const actor = currentIdentity(response)!;
