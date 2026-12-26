@@ -23,6 +23,7 @@ import {
 
 import type { ImageUploadOptions } from "../marketplace/photos.js";
 import { listingRoutes } from "./listing-routes.js";
+import { favoriteRoutes } from "./favorite-routes.js";
 
 export type MarketplaceOptions = { db: Db; imageUpload?: ImageUploadOptions };
 
@@ -66,6 +67,7 @@ export function marketplaceRoutes(
   router.use(
     listingRoutes(verifyToken, options?.db, catalog, options?.imageUpload),
   );
+  router.use(favoriteRoutes(verifyToken, options?.db, catalog));
   router.use(marketplaceErrors);
   return router;
 }

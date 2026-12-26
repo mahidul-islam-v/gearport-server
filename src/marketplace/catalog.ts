@@ -68,7 +68,7 @@ function catalogFilter(query: CatalogQuery): Filter<Equipment> {
 type Page<T> = { data: T[]; count: { total: number }[] };
 
 export async function page<T>(
-  collection: Collection<Equipment>,
+  collection: Pick<Collection, "aggregate">,
   stages: Document[],
   { page, pageSize }: { page: number; pageSize: number },
   dataStages: Document[] = [],
