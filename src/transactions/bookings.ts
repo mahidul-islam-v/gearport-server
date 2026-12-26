@@ -26,7 +26,7 @@ export const cancelInput = z.strictObject({ status: z.literal("cancelled") });
 
 type Query = z.infer<typeof bookingQuery>;
 type Actor = { id: string; role: "customer" | "owner" | "admin" };
-type PaymentSummary = Pick<Payment, "status" | "verifiedAt">;
+export type PaymentSummary = Pick<Payment, "status" | "verifiedAt">;
 type HistoryRow = Booking & { payment: PaymentSummary[] };
 
 function bookingMissing() {
@@ -55,7 +55,10 @@ function search(q: string, actor: Actor) {
   };
 }
 
-function summary(record: Booking, payment: PaymentSummary | undefined) {
+export function bookingSummary(
+  record: Booking,
+  payment: PaymentSummary | undefined,
+) {
   return {
     ...rentalSummary(record),
     id: record._id.toHexString(),
@@ -94,7 +97,7 @@ export function createBookings(db: Db, now = () => new Date()) {
       },
     );
     return {
-      ...summary(record, payment ?? undefined),
+      ...bookingSummary(record, payment ?? undefined),
       contactNumber: record.contactNumber,
       deliveryAddress: record.deliveryAddress,
       notes: record.notes,
@@ -135,7 +138,7 @@ export function createBookings(db: Db, now = () => new Date()) {
         ],
       );
       return {
-        data: data.map((record) => summary(record, record.payment[0])),
+        data: data.map((record) => bookingSummary(record, record.payment[0])),
         total,
       };
     },

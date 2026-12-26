@@ -38,10 +38,17 @@ export async function listen(
 export async function marketplaceFixture(
   context: TestContext,
   name: string,
-  options?: Omit<NonNullable<Parameters<typeof createApp>[2]>, "db">,
+  options?: Omit<NonNullable<Parameters<typeof createApp>[2]>, "db"> & {
+    mongoTestCommands?: boolean;
+  },
 ) {
+  const { mongoTestCommands, ...appOptions } = options ?? {};
   const replica = await MongoMemoryReplSet.create({
-    replSet: { count: 1, ip: "127.0.0.1" },
+    replSet: {
+      count: 1,
+      ip: "127.0.0.1",
+      args: mongoTestCommands ? ["--setParameter", "enableTestCommands=1"] : [],
+    },
   });
   context.after(() => replica.stop());
   const database = createDatabase(replica.getUri(), name);
@@ -89,7 +96,7 @@ export async function marketplaceFixture(
   const openApi = () =>
     startListener(
       context,
-      createApp(database.ping, identity, { db, ...options }),
+      createApp(database.ping, identity, { db, ...appOptions }),
     );
   let api = await openApi();
 

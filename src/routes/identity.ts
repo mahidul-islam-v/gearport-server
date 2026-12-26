@@ -1,5 +1,6 @@
 import express, { Router, type RequestHandler } from "express";
 import { ObjectId } from "mongodb";
+import { z } from "zod";
 
 import {
   authUnavailable,
@@ -7,6 +8,7 @@ import {
   currentIdentity,
   currentSessionId,
   forbidden,
+  roles,
   unauthenticated,
   verifyAdmin,
   verifyOwner,
@@ -19,6 +21,7 @@ import {
   roleInput,
   usersQuery,
 } from "../auth/user-management.js";
+import { createDashboardOverview } from "../dashboard/overview.js";
 import { pagination } from "../marketplace/equipment.js";
 import { recordId } from "../transactions/holds.js";
 import {
@@ -26,7 +29,9 @@ import {
   marketplaceErrors,
 } from "./marketplace-errors.js";
 
-export function identityRoutes(options?: IdentityOptions) {
+const emptyQuery = z.strictObject({});
+
+export function identityRoutes(options?: IdentityOptions, now?: () => Date) {
   const router = Router();
   const verifyToken: RequestHandler = options
     ? createVerifyToken(options)
@@ -37,9 +42,29 @@ export function identityRoutes(options?: IdentityOptions) {
 
   router.get("/me", verifyToken, profile);
   router.get("/users/:id", verifyToken, verifyProfileOwner, profile);
-  router.get("/dashboard/customer", verifyToken, verifyRenter, profile);
-  router.get("/dashboard/owner", verifyToken, verifyOwner, profile);
-  router.get("/dashboard/admin", verifyToken, verifyAdmin, profile);
+  const overview = options
+    ? createDashboardOverview(options.db, now)
+    : undefined;
+  const guards = {
+    customer: verifyRenter,
+    owner: verifyOwner,
+    admin: verifyAdmin,
+  };
+  for (const role of roles) {
+    const path = "/dashboard/" + role;
+    router.get(path, verifyToken, guards[role], profile);
+    router.get(
+      path + "/overview",
+      verifyToken,
+      guards[role],
+      async (request, response) => {
+        if (!overview) return databaseUnavailable(response);
+        emptyQuery.parse(request.query);
+        const actorId = new ObjectId(currentIdentity(response)!.id);
+        response.json({ data: await overview[role](actorId) });
+      },
+    );
+  }
 
   const users = options ? createUserManagement(options.db) : undefined;
   router.get(

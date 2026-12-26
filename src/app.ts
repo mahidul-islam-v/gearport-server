@@ -22,7 +22,7 @@ export function createApp(
   });
   app.use(healthRoutes(checkDatabase));
   if (identity) app.use("/api", identityCors(identity.issuer));
-  app.use("/api", identityRoutes(identity));
+  app.use("/api", identityRoutes(identity, marketplace?.checkout?.now));
   app.use("/api", marketplaceRoutes(identity, marketplace));
   app.use((_request, response) => {
     response.status(404).json({

@@ -83,8 +83,9 @@ export function detail(item: PublicEquipment, quantity = 1) {
 }
 
 export const dayMs = 86_400_000;
+export const dhakaTimeZone = "Asia/Dhaka";
 const dhakaDate = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Dhaka",
+  timeZone: dhakaTimeZone,
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
