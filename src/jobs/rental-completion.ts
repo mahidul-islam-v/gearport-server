@@ -13,10 +13,18 @@ export type CompletionNotice = {
   bookingId: ObjectId;
   recipientId: ObjectId;
   role: "customer" | "owner";
-  status: "pending";
+  status: "pending" | "sending" | "accepted" | "failed" | "uncertain";
   attempts: number;
   queuedAt: Date;
-  nextActionAt: Date;
+  nextActionAt?: Date;
+  acceptedAt?: Date;
+  failure?:
+    | "recipient-unavailable"
+    | "smtp-transient"
+    | "attempts-exhausted"
+    | "smtp-rejected"
+    | "smtp-uncertain"
+    | "lease-expired";
 };
 
 export function createRentalCompletion(db: Db, now = () => new Date()) {

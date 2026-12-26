@@ -2,8 +2,11 @@ import { createApp } from "./app.js";
 import { loadConfig } from "./config/env.js";
 import { loadIdentityConfig } from "./config/identity.js";
 import { createDatabase } from "./config/mongodb.js";
+import { loadCompletionSmtp } from "./config/smtp.js";
+import { createCompletionDelivery } from "./jobs/completion-delivery.js";
 import { startCompletionSchedule } from "./jobs/completion-schedule.js";
 import { createRentalCompletion } from "./jobs/rental-completion.js";
+import { createCompletionMailer } from "./services/completion-mailer.js";
 import { createPayments } from "./transactions/payments.js";
 import { createStripeProvider, loadStripe } from "./transactions/stripe.js";
 
@@ -33,6 +36,13 @@ function start() {
       ? createPayments(database.db, createStripeProvider(provider))
       : undefined;
   const completion = database ? createRentalCompletion(database.db) : undefined;
+  const smtp = loadCompletionSmtp(process.env);
+  const delivery = database
+    ? createCompletionDelivery(
+        database.db,
+        smtp ? createCompletionMailer(smtp) : undefined,
+      )
+    : undefined;
   let completionSchedule:
     ReturnType<typeof startCompletionSchedule> | undefined;
   let reconciliationTimer: NodeJS.Timeout | undefined;
@@ -56,9 +66,17 @@ function start() {
       reconcileCheckouts();
       reconciliationTimer = setInterval(reconcileCheckouts, 15_000).unref();
     }
-    if (completion) {
+    if (completion && delivery) {
+      if (!smtp)
+        console.warn(
+          "GearPort completion email is queued until SMTP is configured.",
+        );
       completionSchedule = startCompletionSchedule(async () => {
-        await completion.completeBatch();
+        try {
+          await completion.completeBatch();
+        } finally {
+          await delivery.dispatchBatch();
+        }
       });
     }
   });
