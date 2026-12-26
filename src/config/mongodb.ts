@@ -14,6 +14,8 @@ export function createDatabase(uri: string, name: string) {
 
   const db = client.db(name);
   return {
+    client,
+    db,
     ping: async () => {
       await db.command({ ping: 1 });
     },

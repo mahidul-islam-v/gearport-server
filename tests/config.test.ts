@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { loadConfig } from "../src/config/env.js";
+import { loadIdentityConfig } from "../src/config/identity.js";
 
 test("a missing MongoDB URI allows the local service to start unconfigured", () => {
   assert.deepEqual(loadConfig({ MONGODB_URI: "" }), {
@@ -44,4 +45,28 @@ test("invalid connection strings are rejected without echoing their contents", (
     () => loadConfig({ MONGODB_URI: "https://invalid.example/path" }),
     { message: "Invalid environment configuration (MONGODB_URI)." },
   );
+});
+
+test("authentication allows an exact HTTPS frontend origin or loopback HTTP", () => {
+  assert.equal(loadIdentityConfig({}), undefined);
+  assert.deepEqual(
+    loadIdentityConfig({ AUTH_ORIGIN: "https://gearport.example.test/" }),
+    {
+      issuer: "https://gearport.example.test",
+      audience: "gearport-api",
+    },
+  );
+  assert.equal(
+    loadIdentityConfig({ AUTH_ORIGIN: "http://127.0.0.1:3000" })?.issuer,
+    "http://127.0.0.1:3000",
+  );
+  for (const AUTH_ORIGIN of [
+    "https://gearport.example.test/path",
+    "http://gearport.example.test",
+    "https://username@gearport.example.test",
+  ]) {
+    assert.throws(() => loadIdentityConfig({ AUTH_ORIGIN }), {
+      message: "Invalid environment configuration (AUTH_ORIGIN).",
+    });
+  }
 });

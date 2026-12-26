@@ -1,11 +1,17 @@
 import { createApp } from "./app.js";
 import { loadConfig } from "./config/env.js";
+import { loadIdentityConfig } from "./config/identity.js";
 import { createDatabase } from "./config/mongodb.js";
 
 function start() {
   const { host, port, mongoUri, mongoDb } = loadConfig(process.env);
+  const identityConfig = loadIdentityConfig(process.env);
   const database = mongoUri ? createDatabase(mongoUri, mongoDb) : undefined;
-  const server = createApp(database?.ping).listen(port, host);
+  const identity =
+    database && identityConfig
+      ? { db: database.db, ...identityConfig }
+      : undefined;
+  const server = createApp(database?.ping, identity).listen(port, host);
 
   server.once("listening", () => {
     console.log(`GearPort API listening on port ${port}.`);
