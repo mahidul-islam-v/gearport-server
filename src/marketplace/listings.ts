@@ -159,7 +159,7 @@ export function createListings(db: Db, catalog: Catalog, photos: Photos) {
         requireRevision(item, expected);
         return action(item, session);
       },
-      ownerScope(actor),
+      { ownerId: ownerScope(actor) },
     );
     if (result === null) throw notFound();
     return result;

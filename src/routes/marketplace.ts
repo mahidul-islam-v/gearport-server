@@ -23,6 +23,7 @@ import {
 
 import type { ImageUploadOptions } from "../marketplace/photos.js";
 import type { CheckoutOptions } from "../transactions/holds.js";
+import { bookingRoutes } from "./booking-routes.js";
 import { checkoutRoutes } from "./checkout-routes.js";
 import { listingRoutes } from "./listing-routes.js";
 import { favoriteRoutes } from "./favorite-routes.js";
@@ -83,6 +84,7 @@ export function marketplaceRoutes(
       identity?.issuer,
     ),
   );
+  router.use(bookingRoutes(verifyToken, options?.db, options?.checkout?.now));
   router.use(marketplaceErrors);
   return router;
 }

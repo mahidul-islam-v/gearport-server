@@ -124,7 +124,10 @@ export function withEquipmentInventory<T>(
   db: Db,
   equipmentId: string,
   operation: (equipment: Equipment, session: ClientSession) => Promise<T>,
-  ownerId?: ObjectId,
+  {
+    ownerId,
+    includeArchived = false,
+  }: { ownerId?: ObjectId; includeArchived?: boolean } = {},
 ) {
   return db.client.withSession((session) =>
     session.withTransaction(
@@ -133,7 +136,7 @@ export function withEquipmentInventory<T>(
           .collection<Equipment>(equipmentCollection)
           .findOneAndUpdate(
             {
-              ...currentListings,
+              ...(includeArchived ? {} : currentListings),
               _id: equipmentId,
               ...(ownerId ? { ownerId } : {}),
             },
