@@ -2,6 +2,8 @@ import { createApp } from "./app.js";
 import { loadConfig } from "./config/env.js";
 import { loadIdentityConfig } from "./config/identity.js";
 import { createDatabase } from "./config/mongodb.js";
+import { startCompletionSchedule } from "./jobs/completion-schedule.js";
+import { createRentalCompletion } from "./jobs/rental-completion.js";
 import { createPayments } from "./transactions/payments.js";
 import { createStripeProvider, loadStripe } from "./transactions/stripe.js";
 
@@ -30,6 +32,9 @@ function start() {
     database && provider
       ? createPayments(database.db, createStripeProvider(provider))
       : undefined;
+  const completion = database ? createRentalCompletion(database.db) : undefined;
+  let completionSchedule:
+    ReturnType<typeof startCompletionSchedule> | undefined;
   let reconciliationTimer: NodeJS.Timeout | undefined;
   let pendingReconciliation: Promise<void> | undefined;
 
@@ -51,6 +56,11 @@ function start() {
       reconcileCheckouts();
       reconciliationTimer = setInterval(reconcileCheckouts, 15_000).unref();
     }
+    if (completion) {
+      completionSchedule = startCompletionSchedule(async () => {
+        await completion.completeBatch();
+      });
+    }
   });
   server.once("error", () => {
     console.error(
@@ -62,8 +72,10 @@ function start() {
 
   function shutdown() {
     clearInterval(reconciliationTimer);
+    const stopCompletion = completionSchedule?.stop();
     server.close(() => {
       void (async () => {
+        await stopCompletion;
         await pendingReconciliation;
         await database?.close();
       })().catch(() => {
