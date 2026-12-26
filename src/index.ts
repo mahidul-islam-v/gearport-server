@@ -11,7 +11,10 @@ function start() {
     database && identityConfig
       ? { db: database.db, ...identityConfig }
       : undefined;
-  const server = createApp(database?.ping, identity).listen(port, host);
+  const server = createApp(database?.ping, identity, database).listen(
+    port,
+    host,
+  );
 
   server.once("listening", () => {
     console.log(`GearPort API listening on port ${port}.`);
