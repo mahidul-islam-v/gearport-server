@@ -14,18 +14,25 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createApp } from "../src/app.js";
 import { createDatabase } from "../src/config/mongodb.js";
 
-export async function listen(
+async function startListener(
   context: TestContext,
   app: ReturnType<typeof express>,
 ) {
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
-  context.after(
-    () => new Promise<void>((resolve) => server.close(() => resolve())),
-  );
+  const close = () =>
+    new Promise<void>((resolve) => server.close(() => resolve()));
+  context.after(close);
   const address = server.address();
   assert.ok(address && typeof address !== "string");
-  return "http://127.0.0.1:" + address.port;
+  return { origin: "http://127.0.0.1:" + address.port, close };
+}
+
+export async function listen(
+  context: TestContext,
+  app: ReturnType<typeof express>,
+) {
+  return (await startListener(context, app)).origin;
 }
 
 export async function marketplaceFixture(
@@ -78,10 +85,18 @@ export async function marketplaceFixture(
     ],
   });
   authApp.all("/api/auth/{*path}", toNodeHandler(auth));
-  const origin = await listen(
-    context,
-    createApp(database.ping, { db, issuer, audience }, { db, ...options }),
-  );
+  const identity = { db, issuer, audience };
+  const openApi = () =>
+    startListener(
+      context,
+      createApp(database.ping, identity, { db, ...options }),
+    );
+  let api = await openApi();
+
+  async function restartApi() {
+    await api.close();
+    api = await openApi();
+  }
 
   async function account(name: string, role = "customer") {
     const signup = await fetch(issuer + "/api/auth/sign-up/email", {
@@ -111,10 +126,10 @@ export async function marketplaceFixture(
     const headers = new Headers(init?.headers);
     headers.set("Origin", issuer);
     if (token) headers.set("Authorization", "Bearer " + token);
-    return fetch(origin + "/api" + path, { ...init, headers });
+    return fetch(api.origin + "/api" + path, { ...init, headers });
   }
 
-  return { account, db, request };
+  return { account, db, request, restartApi };
 }
 
 export const date = (key: string) => new Date(key + "T00:00:00Z");

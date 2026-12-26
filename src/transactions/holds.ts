@@ -21,6 +21,7 @@ import {
   type RentalAllocation,
 } from "../marketplace/inventory.js";
 import { MarketplaceError, notFound } from "../routes/marketplace-errors.js";
+import type { StripeOptions } from "./stripe.js";
 
 const selection = z.strictObject({
   equipmentId,
@@ -83,8 +84,17 @@ export type Hold = Rental & {
   status: "active" | "processing" | "cancelled" | "expired" | "converted";
   createdAt: Date;
   expiresAt: Date;
+  launch?: {
+    origin: string;
+    expiresAt: number;
+    committedAt: Date;
+    providerContacted?: boolean;
+  };
+  stripeSessionId?: string;
+  closeReason?: "cancelled" | "expired";
+  nextReconciliationAt?: Date;
 };
-export type CheckoutOptions = { now?: () => Date };
+export type CheckoutOptions = { now?: () => Date; provider?: StripeOptions };
 
 export function checkoutMissing() {
   return new MarketplaceError(
@@ -162,17 +172,29 @@ export function rentalSummary(rental: Rental) {
   };
 }
 
+export function bookingReference(id: ObjectId) {
+  return "GP-" + id.toHexString().toUpperCase();
+}
+
 export function checkoutData(hold: Hold, now: Date) {
   const status =
     hold.status === "active" && hold.expiresAt <= now ? "expired" : hold.status;
   return {
     ...rentalSummary(hold),
     id: hold._id.toHexString(),
+    reference: bookingReference(hold._id),
     status,
     contactNumber: hold.contactNumber,
     deliveryAddress: hold.deliveryAddress,
     notes: hold.notes,
     expiresAt: hold.expiresAt,
+    checkoutUrl: null as string | null,
+    paymentStatus:
+      status === "converted"
+        ? "paid"
+        : status === "processing"
+          ? "pending"
+          : "unpaid",
   };
 }
 
@@ -329,5 +351,3 @@ export function createHolds(db: Db, catalog: Catalog, now = () => new Date()) {
     },
   };
 }
-
-export type Holds = ReturnType<typeof createHolds>;

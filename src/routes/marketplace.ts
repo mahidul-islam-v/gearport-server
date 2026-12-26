@@ -75,7 +75,13 @@ export function marketplaceRoutes(
   );
   router.use(favoriteRoutes(verifyToken, options?.db, catalog));
   router.use(
-    checkoutRoutes(verifyToken, options?.db, catalog, options?.checkout),
+    checkoutRoutes(
+      verifyToken,
+      options?.db,
+      catalog,
+      options?.checkout,
+      identity?.issuer,
+    ),
   );
   router.use(marketplaceErrors);
   return router;
