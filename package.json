@@ -19,6 +19,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=.env dist/index.js",
     "bootstrap-admin": "node --env-file-if-exists=.env dist/commands/bootstrap-admin.js",
+    "seed:demo": "node --env-file-if-exists=.env dist/commands/seed-demo.js",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",

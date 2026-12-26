@@ -11,7 +11,11 @@ function start() {
     database && identityConfig
       ? { db: database.db, ...identityConfig }
       : undefined;
-  const server = createApp(database?.ping, identity, database).listen(
+  const imageKey = process.env.IMGBB_API_KEY?.trim();
+  const marketplace = database
+    ? { db: database.db, imageUpload: imageKey ? { key: imageKey } : undefined }
+    : undefined;
+  const server = createApp(database?.ping, identity, marketplace).listen(
     port,
     host,
   );

@@ -13,12 +13,12 @@ import {
   availabilityStages,
   bookingCollection,
   holdCollection,
+  currentListings,
+  equipmentCollection,
 } from "./inventory.js";
 
 type CatalogQuery = z.infer<typeof catalogQuery>;
 
-export const equipmentCollection = "equipment";
-export const currentListings = { deletedAt: { $exists: false } } as const;
 export const publicListings = {
   ...currentListings,
   status: "approved",
@@ -101,6 +101,7 @@ export function createCatalog(db: Db) {
     indexes ??= Promise.all([
       equipment.createIndexes([
         { key: { status: 1, ...newest }, name: "catalog_newest" },
+        { key: { ownerId: 1, ...newest }, name: "owner_equipment_newest" },
         {
           key: { status: 1, featured: -1, ...newest },
           name: "catalog_featured",

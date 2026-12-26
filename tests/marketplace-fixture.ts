@@ -31,7 +31,7 @@ export async function listen(
 export async function marketplaceFixture(
   context: TestContext,
   name: string,
-  options?: Parameters<typeof createApp>[2],
+  options?: Omit<NonNullable<Parameters<typeof createApp>[2]>, "db">,
 ) {
   const replica = await MongoMemoryReplSet.create({
     replSet: { count: 1, ip: "127.0.0.1" },
@@ -80,7 +80,7 @@ export async function marketplaceFixture(
   authApp.all("/api/auth/{*path}", toNodeHandler(auth));
   const origin = await listen(
     context,
-    createApp(database.ping, { db, issuer, audience }, options ?? { db }),
+    createApp(database.ping, { db, issuer, audience }, { db, ...options }),
   );
 
   async function account(name: string, role = "customer") {

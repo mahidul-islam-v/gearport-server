@@ -49,6 +49,36 @@ export const marketplaceErrors: ErrorRequestHandler = (
     });
     return;
   }
+  if (typeof error === "object" && error && "type" in error) {
+    const bodyErrors: Record<string, [number, string, string]> = {
+      "entity.too.large": [
+        413,
+        "BODY_TOO_LARGE",
+        "The request exceeds the size limit.",
+      ],
+      "entity.parse.failed": [
+        400,
+        "INVALID_INPUT",
+        "The JSON body could not be read.",
+      ],
+      "encoding.unsupported": [
+        415,
+        "UNSUPPORTED_ENCODING",
+        "Use an uncompressed request body.",
+      ],
+      "request.size.invalid": [
+        400,
+        "INVALID_INPUT",
+        "The request body has an invalid size.",
+      ],
+    };
+    const type = error.type;
+    if (typeof type === "string" && Object.hasOwn(bodyErrors, type)) {
+      const [status, code, message] = bodyErrors[type]!;
+      response.status(status).json({ error: { code, message } });
+      return;
+    }
+  }
   if (error instanceof MarketplaceError) {
     response
       .status(error.status)

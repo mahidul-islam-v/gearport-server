@@ -1,4 +1,9 @@
-import { type Document } from "mongodb";
+import type { ClientSession, Db, Document, ObjectId } from "mongodb";
+
+import type { Equipment } from "./equipment.js";
+
+export const equipmentCollection = "equipment";
+export const currentListings = { deletedAt: { $exists: false } } as const;
 
 export type InventoryRange = { startDate: Date; endDate: Date };
 
@@ -111,4 +116,51 @@ export function availabilityStages(
     },
     { $unset: ["bookingEvents", "holdEvents"] },
   ];
+}
+
+// Acquire the same equipment write before changing allocations or listing eligibility.
+// MongoDB retries competing transactions that observe an earlier inventory snapshot.
+export function withEquipmentInventory<T>(
+  db: Db,
+  equipmentId: string,
+  operation: (equipment: Equipment, session: ClientSession) => Promise<T>,
+  ownerId?: ObjectId,
+) {
+  return db.client.withSession((session) =>
+    session.withTransaction(
+      async () => {
+        const equipment = await db
+          .collection<Equipment>(equipmentCollection)
+          .findOneAndUpdate(
+            {
+              ...currentListings,
+              _id: equipmentId,
+              ...(ownerId ? { ownerId } : {}),
+            },
+            { $inc: { inventoryVersion: 1 } },
+            { session, returnDocument: "after" },
+          );
+        if (!equipment) return null;
+        return operation(equipment, session);
+      },
+      { timeoutMS: 10_000 },
+    ),
+  );
+}
+
+export async function availableUnits(
+  db: Db,
+  equipmentId: string,
+  range: InventoryRange,
+  now: Date,
+  session: ClientSession,
+) {
+  const item = await db
+    .collection<Equipment>(equipmentCollection)
+    .aggregate<{ availableQuantity: number }>(
+      [{ $match: { _id: equipmentId } }, ...availabilityStages(range, now)],
+      { session },
+    )
+    .next();
+  return item?.availableQuantity ?? 0;
 }

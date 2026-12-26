@@ -21,7 +21,10 @@ import {
   notFound,
 } from "./marketplace-errors.js";
 
-export type MarketplaceOptions = { db: Db };
+import type { ImageUploadOptions } from "../marketplace/photos.js";
+import { listingRoutes } from "./listing-routes.js";
+
+export type MarketplaceOptions = { db: Db; imageUpload?: ImageUploadOptions };
 
 export function marketplaceRoutes(
   identity?: IdentityOptions,
@@ -60,6 +63,9 @@ export function marketplaceRoutes(
     response.json({ data: detail(item, query.quantity) });
   });
 
+  router.use(
+    listingRoutes(verifyToken, options?.db, catalog, options?.imageUpload),
+  );
   router.use(marketplaceErrors);
   return router;
 }
