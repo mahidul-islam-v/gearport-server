@@ -82,7 +82,7 @@ export function detail(item: PublicEquipment, quantity = 1) {
   };
 }
 
-const dayMs = 86_400_000;
+export const dayMs = 86_400_000;
 const dhakaDate = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Dhaka",
   year: "numeric",
@@ -98,13 +98,13 @@ export function today(now: Date) {
   return calendarDate(dhakaDate.format(now));
 }
 
-const day = z.iso.date().refine((value) => value >= "1900-01-01");
+export const day = z.iso.date().refine((value) => value >= "1900-01-01");
 const range = {
   start: day.optional(),
   end: day.optional(),
 };
 
-function validRange({ start, end }: { start?: string; end?: string }) {
+export function validRange({ start, end }: { start?: string; end?: string }) {
   if (!start || !end) return start === end;
   return (
     start <= end &&

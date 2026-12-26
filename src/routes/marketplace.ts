@@ -22,10 +22,16 @@ import {
 } from "./marketplace-errors.js";
 
 import type { ImageUploadOptions } from "../marketplace/photos.js";
+import type { CheckoutOptions } from "../transactions/holds.js";
+import { checkoutRoutes } from "./checkout-routes.js";
 import { listingRoutes } from "./listing-routes.js";
 import { favoriteRoutes } from "./favorite-routes.js";
 
-export type MarketplaceOptions = { db: Db; imageUpload?: ImageUploadOptions };
+export type MarketplaceOptions = {
+  db: Db;
+  imageUpload?: ImageUploadOptions;
+  checkout?: CheckoutOptions;
+};
 
 export function marketplaceRoutes(
   identity?: IdentityOptions,
@@ -68,6 +74,9 @@ export function marketplaceRoutes(
     listingRoutes(verifyToken, options?.db, catalog, options?.imageUpload),
   );
   router.use(favoriteRoutes(verifyToken, options?.db, catalog));
+  router.use(
+    checkoutRoutes(verifyToken, options?.db, catalog, options?.checkout),
+  );
   router.use(marketplaceErrors);
   return router;
 }
