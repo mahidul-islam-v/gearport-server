@@ -2,7 +2,7 @@
 
 `gearport-server` is the Express API for GearPort, an equipment rental marketplace for Bangladesh. The [GearPort Client](https://github.com/mahidul-islam-v/gearport-client) handles sign-in with Better Auth. Express uses its JWTs and checks current roles and ownership against the shared MongoDB database.
 
-The [Vercel frontend](https://gearport-client.vercel.app) is reachable. The hosted marketplace still needs the Render API and shared MongoDB database. Photo uploads, Stripe test checkout and completion emails also need ImgBB, Stripe and SMTP configuration in the API, respectively.
+The [Render API](https://gearport-server.onrender.com/health) is deployed for the [Vercel frontend](https://gearport-client.vercel.app). At deployment verification, `/health`, `/ready` and `/api/equipment` returned HTTP 200. The catalog was empty, and the API allowed requests from the Vercel origin. Hosted sign-in requires the client database and authentication settings. Photo uploads, Stripe test checkout and completion emails need ImgBB, Stripe and SMTP configuration in the API, respectively.
 
 ## Features
 
