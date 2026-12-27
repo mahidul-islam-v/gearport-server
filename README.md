@@ -1,6 +1,8 @@
 # GearPort Server
 
-`gearport-server` is the Express API for GearPort, an equipment rental marketplace for Bangladesh. The Next.js app in `mahidul-islam-v/gearport-client` handles sign-in with Better Auth. Express uses its JWTs and checks current roles and ownership against the shared MongoDB database.
+`gearport-server` is the Express API for GearPort, an equipment rental marketplace for Bangladesh. The [GearPort Client](https://github.com/mahidul-islam-v/gearport-client) handles sign-in with Better Auth. Express uses its JWTs and checks current roles and ownership against the shared MongoDB database.
+
+The [Vercel frontend](https://gearport-client.vercel.app) is reachable. The hosted marketplace still needs the Render API and shared MongoDB database. Photo uploads, Stripe test checkout and completion emails also need ImgBB, Stripe and SMTP configuration in the API, respectively.
 
 ## Features
 
@@ -29,7 +31,7 @@ npm run dev
 - Set `STRIPE_SECRET_KEY` to a test-mode server key and set `STRIPE_WEBHOOK_SECRET` to the matching signing secret to enable checkout. Route test events to `POST /api/webhooks/stripe`. Subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired`.
 - Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY` and `SMTP_FROM` for completion emails. Set `SMTP_USER` and `SMTP_PASS` together if required. Use `starttls` or `tls` for a hosted relay.
 
-After `npm run build`, an operator can promote the first registered Customer once with `npm run bootstrap-admin -- <customer-id>`. Sign up through the client and use the MongoDB ID of the intended account. Keep evaluator access private.
+After `npm run build`, an operator can promote a registered Customer to the first Admin with `npm run bootstrap-admin -- <customer-id>`. Sign up through the client and use the MongoDB ID of the Customer account you want to promote. This setup can succeed only once. Keep evaluator access private.
 
 For local sample listings, use the same `gearport_demo` database in both apps and promote a separate account to Owner in the Admin dashboard. Run `npm run seed:demo -- --local-demo <owner-id>` against an unauthenticated loopback MongoDB replica set outside production.
 
